@@ -152,7 +152,7 @@ Phased out like previous work: research → design → implement → test → de
 **Phase 3.7: Gallery Expansion & Photography** (2–4 weeks)
 - [ ] Target 50–100 before-and-after pairs (currently ~20)
 - [ ] Plan photo shoots: different kitchen types, styles, scales
-- [ ] Organize by service type (refinishing, refacing, hardware, repair)
+- [ ] Organize by service type (refinishing, hardware)
 - [ ] Tag by location (Wilmington, Kure Beach, etc.)
 - [ ] Add filters/search by service, location, style
 
@@ -186,7 +186,7 @@ Phased out like previous work: research → design → implement → test → de
 **Phase 3.10: Content SEO** (2 weeks)
 - [ ] Keyword research: "cabinet refinishing wilmington nc", "kitchen cabinet painting", etc.
 - [ ] Expand blog: target 20+ articles (currently 3)
-  - Topic clusters: refinishing, repair, care, trends, FAQs
+  - Topic clusters: refinishing, care, trends, FAQs
   - Internal linking strategy
 - [ ] Optimize title tags & meta descriptions (CTR)
 - [ ] Add FAQ schema (rich snippets in search)

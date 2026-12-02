@@ -1,6 +1,6 @@
 # Pleasure Island Design
 
-> Premium Cabinet Refinishing & Repair Services in Southeast North Carolina
+> Premium Cabinet Refinishing & Hardware Installation Services in Southeast North Carolina
 
 [![CI](https://github.com/Lipford-Dutch/pleasureislanddesign.com/actions/workflows/ci.yml/badge.svg)](https://github.com/Lipford-Dutch/pleasureislanddesign.com/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
@@ -40,10 +40,10 @@
 
 ## 🎯 About
 
-Pleasure Island Design specializes in **high-quality cabinet refinishing and repair services**, transforming kitchens with affordable luxury and minimal disruption. We deliver expert craftsmanship with a seamless process that enhances homes across Southeast North Carolina.
+Pleasure Island Design specializes in **high-quality cabinet refinishing and hardware installation services**, transforming kitchens with affordable luxury and minimal disruption. We deliver expert craftsmanship with a seamless process that enhances homes across Southeast North Carolina.
 
 - **Service Area:** Wilmington, Kure Beach, Carolina Beach, and surrounding areas
-- **Specialties:** Cabinet refinishing, refacing, repair, hardware installation, custom modifications
+- **Specialties:** Cabinet refinishing, hardware installation, custom modifications
 - **Timeline:** Most projects completed in 5-8 days
 - **Award-winning:** Voted Neighborhood Favorite in 2021 & 2023 by Nextdoor
 
