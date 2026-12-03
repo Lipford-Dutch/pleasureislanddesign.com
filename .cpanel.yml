@@ -44,5 +44,6 @@ deployment:
     - /bin/rm -rf $DEPLOYPATH/fonts      && /bin/cp -R fonts      $DEPLOYPATH/
     - /bin/rm -rf $DEPLOYPATH/forms      && /bin/cp -R forms      $DEPLOYPATH/
     - /bin/rm -rf $DEPLOYPATH/opt-images && /bin/cp -R opt-images $DEPLOYPATH/
+    - /bin/rm -rf $DEPLOYPATH/start      && /bin/cp -R start      $DEPLOYPATH/
 
     - echo "Deploy complete -> $DEPLOYPATH"
