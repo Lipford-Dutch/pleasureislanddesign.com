@@ -6,7 +6,7 @@ Pleasure Island Design operates as a **project-based service business**:
 
 - Revenue is generated per project (not subscription or retainer)
 - Projects range from single-room cabinet refreshes to full kitchen transformations
-- Upsell opportunities: hardware, drawer upgrades, design consultation
+- Upsell opportunities: hardware, design consultation
 
 ## Service Area
 

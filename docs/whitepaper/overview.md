@@ -15,11 +15,8 @@ We deliver high-end kitchen and cabinet transformations at a fraction of the cos
 ## Services
 
 1. **Cabinet Refinishing** — Premium stains and finishes
-2. **Cabinet Repair** — Restore damaged cabinets
-3. **Hardware Installation** — Modern handles, hinges, pulls
-4. **Cabinet Refacing** — New doors and drawer fronts
-5. **Drawer Upgrades** — Soft-close, organizers, dividers
-6. **Design Consultation** — Space planning and style guidance
+2. **Hardware Installation** — Modern handles, hinges, pulls
+3. **Design Consultation** — Space planning and style guidance
 
 ## Recognition
 
