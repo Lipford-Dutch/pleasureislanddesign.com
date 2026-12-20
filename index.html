@@ -49,14 +49,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"></noscript>
 
-  <!-- GA4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-X0PJB95RBE"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-X0PJB95RBE');
-  </script>
+  <!-- Analytics and advertising tags are managed exclusively in GTM-W2TMT5K8
+       to prevent duplicate GA4 page views and conversion events. -->
 
   <!-- Microsoft Clarity (heatmapping) — DISABLED until a real project ID exists.
        To enable: create a project at https://clarity.microsoft.com, then paste its
@@ -1054,6 +1048,17 @@
         <div class="contact-form-wrapper reveal reveal-right">
           <form id="contact-form" class="contact-form" novalidate aria-label="Contact form">
             <h3 class="form-title">Request a Free Consultation</h3>
+            <input type="hidden" name="promotion" value="">
+            <input type="hidden" name="utm_source" value="">
+            <input type="hidden" name="utm_medium" value="">
+            <input type="hidden" name="utm_campaign" value="">
+            <input type="hidden" name="utm_content" value="">
+            <input type="hidden" name="utm_term" value="">
+            <input type="hidden" name="gclid" value="">
+            <input type="hidden" name="gbraid" value="">
+            <input type="hidden" name="wbraid" value="">
+            <input type="hidden" name="landing_page" value="">
+            <input type="hidden" name="referrer" value="">
             <div class="form-group">
               <label for="name">Full Name <span aria-hidden="true">*</span></label>
               <input type="text" id="name" name="name" required autocomplete="name" placeholder="Your full name">
@@ -1080,7 +1085,7 @@
               <label for="message">Tell Us About Your Project <span aria-hidden="true">*</span></label>
               <textarea id="message" name="message" rows="4" required placeholder="Describe your project — kitchen size, goals, timeline…"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary btn-block" data-track="contact-form-submit">Send Message</button>
+            <button type="submit" class="btn btn-primary btn-block">Send Message</button>
             <p id="form-message" class="form-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
@@ -1152,3 +1157,4 @@
   </div>
 </body>
 </html>
+

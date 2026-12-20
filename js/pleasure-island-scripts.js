@@ -8,7 +8,13 @@
      UTILITIES
      ================================================================ */
   function safeGtag(...args) {
-    if (typeof gtag === 'function') {gtag(...args);}
+    // GTM is the single tag loader. Queue events even when its GA4 tag has not
+    // finished loading yet so early interactions are not silently lost.
+    window.dataLayer = window.dataLayer || [];
+    const gtagFn = typeof window.gtag === 'function'
+      ? window.gtag
+      : function () {window.dataLayer.push(arguments);};
+    gtagFn(...args);
   }
 
   function clamp(value, min, max) {
@@ -41,9 +47,8 @@
   const ADS = Object.assign({
     conversionId: '',            // e.g. 'AW-123456789' — leave '' to keep Ads off
     labels: {                    // Google Ads conversion label per GA4 key event
-      form_submission: '',       // contact form (primary conversion)
-      click_to_call: '',         // tel: taps (primary conversion)
-      cta_click: '',             // Request Consultation & other CTAs
+      generate_lead: '',         // successful consultation request (primary)
+      click_to_call: '',         // tel: tap (secondary; completed Ads calls are primary)
       newsletter_signup: ''      // secondary
     },
     leadValue: 0                 // optional default monetary value per lead (USD)
@@ -65,6 +70,51 @@
         currency: detail.currency || 'USD'
       });
     }
+  }
+
+  function createEventId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'pid-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+  }
+
+  const ATTRIBUTION_KEYS = [
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+    'gclid', 'gbraid', 'wbraid'
+  ];
+
+  function initAttribution() {
+    const query = new URLSearchParams(window.location.search);
+    const attribution = {};
+
+    ATTRIBUTION_KEYS.forEach(key => {
+      const value = query.get(key);
+      if (value) {attribution[key] = value.slice(0, 250);}
+    });
+
+    if (Object.keys(attribution).length) {
+      try {sessionStorage.setItem('pidAttribution', JSON.stringify(attribution));}
+      catch (e) { /* storage may be disabled */ }
+    } else {
+      try {Object.assign(attribution, JSON.parse(sessionStorage.getItem('pidAttribution') || '{}'));}
+      catch (e) { /* ignore invalid or unavailable storage */ }
+    }
+
+    const form = document.getElementById('contact-form');
+    if (!form) {return;}
+
+    ATTRIBUTION_KEYS.forEach(key => {
+      const input = form.querySelector(`[name="${key}"]`);
+      if (input) {input.value = attribution[key] || '';}
+    });
+
+    const landingPage = form.querySelector('[name="landing_page"]');
+    const referrer = form.querySelector('[name="referrer"]');
+    const promo = form.querySelector('[name="promotion"]');
+    if (landingPage) {landingPage.value = window.location.href.slice(0, 1000);}
+    if (referrer) {referrer.value = document.referrer.slice(0, 1000);}
+    if (promo && activePromo() !== 'none') {promo.value = activePromo();}
   }
 
   /* ================================================================
@@ -544,6 +594,7 @@
       }
 
       const submitBtn = form.querySelector('button[type="submit"]');
+      const submitLabel = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Sending…';
       feedback.textContent = '';
@@ -562,8 +613,21 @@
         if (res.ok) {
           feedback.textContent = (payload && payload.message) || "Thank you! We'll be in touch within 1-2 business days.";
           feedback.classList.add('success');
+          const leadEventId = (payload && payload.lead_id) || createEventId();
+          const leadParams = {
+            method: 'contact_form',
+            form_name: 'contact',
+            promotion_id: activePromo(),
+            event_category: 'Contact',
+            event_label: 'Completed Consultation Request',
+            event_id: leadEventId,
+            currency: 'USD'
+          };
+          trackConversion('generate_lead', leadParams);
+          safeGtag('event', 'form_submission', Object.assign({}, leadParams, {
+            lead_event: false
+          }));
           form.reset();
-          trackConversion('form_submission', { method: 'contact_form', form_name: 'contact', promo: activePromo(), event_category: 'Contact', event_label: 'Contact Form' });
         } else {
           // Surface the server's specific reason (validation / rate-limit) when present.
           let detail = payload && payload.error;
@@ -578,7 +642,7 @@
         feedback.classList.add('error');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Send Message';
+        submitBtn.textContent = submitLabel;
       }
     });
   }
@@ -666,6 +730,8 @@
         // Remember which promo the visitor engaged with, for lead attribution.
         if (el.dataset.promo) {
           try { sessionStorage.setItem('pidPromo', el.dataset.promo); } catch (e) { /* ignore */ }
+          const promoInput = document.querySelector('#contact-form [name="promotion"]');
+          if (promoInput) {promoInput.value = el.dataset.promo;}
         }
         safeGtag('event', 'cta_click', {
           event_category: 'CTA',
@@ -680,7 +746,8 @@
      CONVERSION TRACKING — phone & email
      ================================================================ */
   function initConversionTracking() {
-    // Phone taps: highest-intent local conversion (GA4 key event: click_to_call).
+    // A phone tap is useful intent data, but it is not proof that a qualified
+    // call connected. Keep this secondary; use Calls from Ads as the primary.
     document.querySelectorAll('a[href^="tel:"]').forEach(el => {
       el.addEventListener('click', () => {
         trackConversion('click_to_call', { method: 'tel_link', promo: activePromo(), event_category: 'Contact' });
@@ -737,6 +804,7 @@
     initCarousel();
     initGoogleReviews();
     initLightbox();
+    initAttribution();
     initContactForm();
     initNewsletterForm();
     initScrollTop();
@@ -775,3 +843,4 @@
   }
 
 })();
+
