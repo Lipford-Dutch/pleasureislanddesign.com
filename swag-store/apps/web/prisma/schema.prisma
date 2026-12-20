@@ -1,0 +1,307 @@
+// Pleasure Island Design — Swag Shop schema (PostgreSQL 16)
+// Money is ALWAYS integer cents. Prices live ONLY here; clients send variantId + qty.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- Catalog
+
+model Collection {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  blurb     String?
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+model Product {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  name          String
+  description   String
+  careNotes     String?
+  sizeChart     Json?          // { headers: string[], rows: string[][] }
+  active        Boolean        @default(false)
+  featured      Boolean        @default(false)
+  collectionId  String?
+  collection    Collection?    @relation(fields: [collectionId], references: [id])
+  variants      Variant[]
+  images        ProductImage[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  basePath  String   // "/products/hat-trucker-black-white" -> -600/-1200/-2000 .avif/.webp/.jpg
+  alt       String
+  color     String?  // ties image to a variant color
+  /** "photo" | "mockup" | "ai" — mockup/ai render a visible Illustration label. */
+  kind      String   @default("photo")
+  sortOrder Int      @default(0)
+}
+
+model Variant {
+  id            String      @id @default(cuid())
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku           String      @unique
+  size          String?     // S, M, L, XL, 2XL, 3XL, OSFA
+  color         String?
+  priceCents    Int
+  stockOnHand   Int         @default(0)
+  /** Units held by unpaid orders (manual Cash App / COD / PayPal in-flight). */
+  stockReserved Int         @default(0)
+  active        Boolean     @default(true)
+  orderItems    OrderItem[]
+
+  @@index([productId])
+}
+
+// ---------------------------------------------------------------- Orders
+
+enum OrderStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  AWAITING_MANUAL_PAYMENT
+  COD_UNVERIFIED
+  PAID
+  COD_CONFIRMED
+  PACKING
+  READY_FOR_PICKUP
+  SHIPPED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  PAYPAL
+  VENMO
+  CASHAPP_AUTOMATED
+  CASHAPP_MANUAL
+  COD
+}
+
+enum FulfillmentMethod {
+  SHIP
+  LOCAL_PICKUP
+  LOCAL_DELIVERY
+}
+
+model Order {
+  id                String            @id @default(cuid())
+  /** Human short reference shown to buyers + used in Cash App memo, e.g. PID-4821. */
+  reference         String            @unique
+  /** Unguessable token for the buyer's order-status link (no accounts needed). */
+  accessToken       String            @unique
+  status            OrderStatus       @default(DRAFT)
+  paymentMethod     PaymentMethod
+  fulfillment       FulfillmentMethod
+  email             String
+  phone             String?
+  name              String
+  shipLine1         String?
+  shipLine2         String?
+  shipCity          String?
+  shipState         String?
+  shipZip           String
+  subtotalCents     Int
+  discountCents     Int               @default(0)
+  shippingCents     Int
+  taxCents          Int
+  totalCents        Int
+  taxRateBps        Int
+  couponId          String?
+  coupon            Coupon?           @relation(fields: [couponId], references: [id])
+  /** Inventory hold expiry for unpaid orders; a sweeper releases stock after this. */
+  reservedUntil     DateTime?
+  trackingNumber    String?
+  notes             String?
+  ipHash            String?           // sha256(ip + pepper) — abuse limits without storing raw IPs
+  items             OrderItem[]
+  transactions      PaymentTransaction[]
+  codVerifications  CodVerification[]
+  events            OrderEvent[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId      String
+  variant        Variant @relation(fields: [variantId], references: [id])
+  // Snapshots — the receipt must not change if the catalog does.
+  sku            String
+  name           String
+  unitPriceCents Int
+  quantity       Int
+}
+
+/** Append-only status history (state machine audit trail). */
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      OrderStatus?
+  to        OrderStatus
+  actor     String      // "system" | "webhook:paypal" | "admin:<id>" | "buyer"
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}
+
+enum TxnStatus {
+  CREATED
+  APPROVED
+  CAPTURED
+  DENIED
+  REFUNDED
+  FAILED
+  MANUAL_CONFIRMED
+}
+
+model PaymentTransaction {
+  id            String        @id @default(cuid())
+  orderId       String
+  order         Order         @relation(fields: [orderId], references: [id])
+  provider      String        // "paypal" | "square" | "manual"
+  method        PaymentMethod
+  providerRef   String?       // PayPal order id / capture id / Square payment id
+  status        TxnStatus
+  amountCents   Int
+  currency      String        @default("USD")
+  rawEventId    String?       // webhook event id that produced this row
+  note          String?       // admin note, e.g. Cash App txn id from memo
+  createdAt     DateTime      @default(now())
+
+  @@unique([provider, providerRef, status])
+  @@index([orderId])
+}
+
+/** Idempotency for POST /api/orders and capture: same key -> same response. */
+model IdempotencyKey {
+  key          String   @id
+  scope        String   // "order.create" | "order.capture"
+  requestHash  String   // sha256 of canonical body — reject key reuse with a different body
+  responseCode Int?
+  responseBody Json?
+  lockedUntil  DateTime?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/** Webhook replay protection: every provider event id processed exactly once. */
+model WebhookEvent {
+  id          String   @id // provider event id
+  provider    String
+  type        String
+  receivedAt  DateTime @default(now())
+  processedAt DateTime?
+}
+
+model CodVerification {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  channel     String    // "email" | "sms"
+  codeHash    String    // argon2id(6-digit code)
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  verifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([orderId])
+}
+
+model Coupon {
+  id            String   @id @default(cuid())
+  code          String   @unique  // stored uppercase
+  percentOff    Int?     // 1..100
+  amountOffCents Int?
+  minSubtotalCents Int   @default(0)
+  maxRedemptions Int?
+  redemptions   Int      @default(0)
+  /** Brand Kit: every promo MUST carry an expiry and published terms. */
+  expiresAt     DateTime
+  terms         String
+  active        Boolean  @default(true)
+  orders        Order[]
+  createdAt     DateTime @default(now())
+}
+
+// ---------------------------------------------------------------- Security
+
+model RateLimitHit {
+  id        BigInt   @id @default(autoincrement())
+  bucket    String   // "checkout:<ipHash>" | "login:<email>" | "cod:<email>"
+  createdAt DateTime @default(now())
+
+  @@index([bucket, createdAt])
+}
+
+enum AdminRole {
+  OWNER
+  STAFF
+  VIEWER
+}
+
+model AdminUser {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String         // argon2id
+  totpSecretEnc String?        // AES-256-GCM encrypted with APP_ENCRYPTION_KEY
+  totpEnabled   Boolean        @default(false)
+  role          AdminRole      @default(STAFF)
+  oidcSubject   String?        @unique // Phase 2 SSO
+  failedLogins  Int            @default(0)
+  lockedUntil   DateTime?
+  sessions      AdminSession[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime       @default(now())
+}
+
+model AdminSession {
+  id         String    @id // sha256(session token); raw token only lives in the cookie
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfSecret String
+  mfaPassed  Boolean   @default(false)
+  expiresAt  DateTime
+  ipHash     String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/** Append-only. App DB role has INSERT+SELECT only on this table (see infra/db/roles.sql). */
+model AuditLog {
+  id        BigInt     @id @default(autoincrement())
+  actorId   String?
+  actor     AdminUser? @relation(fields: [actorId], references: [id])
+  action    String     // "order.confirm_manual_payment" | "order.refund" | "inventory.adjust" | ...
+  target    String     // "order:<id>" | "variant:<id>"
+  details   Json?
+  ipHash    String?
+  createdAt DateTime   @default(now())
+
+  @@index([target])
+  @@index([createdAt])
+}

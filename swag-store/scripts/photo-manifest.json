@@ -1,0 +1,18 @@
+[
+ {"name":"hat-trucker-heather-olive","src":"raw/IMG_2161.JPG"},
+ {"name":"hat-trucker-black-white","src":"raw/IMG_2162.JPG"},
+ {"name":"hat-trucker-olive-grey","src":"raw/IMG_2164.JPG"},
+ {"name":"hat-trucker-olive-grey-underside","src":"raw/hat-trucker-olive-grey-underside.jpg"},
+ {"name":"hat-trucker-charcoal-navy","src":"raw/IMG_2167.JPG"},
+ {"name":"hat-trucker-charcoal-navy-underside","src":"raw/hat-trucker-charcoal-navy-underside.jpg"},
+ {"name":"hat-trucker-blue-grey","src":"raw/hat-trucker-blue-grey.jpg"},
+ {"name":"hat-foam-trucker-pink-white","src":"raw/IMG_2172.JPG"},
+ {"name":"hat-collection-lineup","src":"raw/hat-collection-lineup.jpg","fill":0.86,"rotate":90},
+ {"name":"koozie-assorted-set","src":"raw/IMG_2175.JPG"},
+ {"name":"koozie-pink","src":"raw/IMG_2176.JPG","fill":0.72},
+ {"name":"polo-longsleeve-grey","src":"raw/IMG_2181.JPG","fill":0.86,"logo":{"cx":0.72,"cy":0.32,"w":0.30}},
+ {"name":"polo-longsleeve-olive","src":"raw/polo-longsleeve-olive.jpg","fill":0.86,"logo":{"cx":0.72,"cy":0.32,"w":0.30}},
+ {"name":"polo-longsleeve-maroon","src":"raw/polo-longsleeve-maroon.jpg","fill":0.86,"logo":{"cx":0.72,"cy":0.32,"w":0.30}},
+ {"name":"polo-longsleeve-olive-collar","src":"raw/polo-longsleeve-olive-collar.jpg","fill":0.9},
+ {"name":"polo-shortsleeve-maroon","src":"raw/polo-shortsleeve-maroon.jpg","fill":0.82}
+]
