@@ -13,6 +13,12 @@ RewriteRule ^(.*)$ "https\:\/\/www\.pleasureislanddesign\.com\/$1" [R=301,L]
 RewriteCond %{HTTP_HOST} ^pleasureislanddesign\.com$ [NC]
 RewriteRule ^(.*)$ "https\:\/\/www\.pleasureislanddesign\.com\/$1" [R=301,L]
 
+# --- The swag shop moved to its own subdomain ---
+# /shop/ was the "coming soon" placeholder. The real store is a Node app on
+# shop.pleasureislanddesign.com, so send the old path (and any deep link) there.
+# NOTE: only enable this once the subdomain is serving the store.
+RedirectMatch 301 ^/shop(/.*)?$ https://shop.pleasureislanddesign.com/
+
 RewriteCond %{HTTP_REFERER} !^$
 RewriteCond %{HTTP_REFERER} !^http://pleasureislanddesign.com/.*$      [NC]
 RewriteCond %{HTTP_REFERER} !^http://pleasureislanddesign.com$      [NC]
