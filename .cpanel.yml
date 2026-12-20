@@ -46,4 +46,7 @@ deployment:
     - /bin/rm -rf $DEPLOYPATH/opt-images && /bin/cp -R opt-images $DEPLOYPATH/
     - /bin/rm -rf $DEPLOYPATH/start      && /bin/cp -R start      $DEPLOYPATH/
 
+    # --- Christmas 2026 flyer images used by /specials/ (PNG only; campaign-guide.md stays out) ---
+    - /bin/rm -rf $DEPLOYPATH/marketing/christmas-2026 && /bin/mkdir -p $DEPLOYPATH/marketing/christmas-2026 && /bin/cp -f marketing/christmas-2026/*.png $DEPLOYPATH/marketing/christmas-2026/
+
     - echo "Deploy complete -> $DEPLOYPATH"
