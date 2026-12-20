@@ -34,21 +34,21 @@ jobs:
       - name: Build runtime image
         run: docker build --target runner -t pid-swag-shop:ci swag-store/apps/web
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: pid-swag-shop:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
       - name: Trivy config scan (Dockerfile, compose, nginx)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: swag-store
           severity: HIGH,CRITICAL
           exit-code: "1"
       - name: Secret scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scanners: secret
