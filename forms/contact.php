@@ -88,25 +88,33 @@ $email = filter_var($input['email'] ?? '', FILTER_SANITIZE_EMAIL);
 $phone = htmlspecialchars($input['phone'] ?? '', ENT_QUOTES, 'UTF-8');
 $service = htmlspecialchars($input['service'] ?? '', ENT_QUOTES, 'UTF-8');
 $message = htmlspecialchars($input['message'] ?? '', ENT_QUOTES, 'UTF-8');
+$lead_id = function_exists('random_bytes') ? bin2hex(random_bytes(8)) : uniqid('pid_', true);
+$attribution = [];
+foreach (['promotion', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'landing_page', 'referrer'] as $key) {
+    $attribution[$key] = htmlspecialchars(substr((string)($input[$key] ?? ''), 0, 1000), ENT_QUOTES, 'UTF-8');
+}
 
 // --- PERSIST LEAD FIRST (durable capture, independent of mail delivery) ---
 // On shared hosting mail() can return false even for valid submissions; capturing
 // the lead to disk first guarantees we never silently drop a consultation request.
-$lead_captured = record_contact_submission($name, $email, $phone, $service, $message);
+$lead_captured = record_contact_submission($lead_id, $name, $email, $phone, $service, $message, $attribution);
 
 // --- SEND EMAILS (best-effort) ---
-$mail_sent = send_contact_emails($name, $email, $phone, $service, $message);
+$mail_sent = send_contact_emails($lead_id, $name, $email, $phone, $service, $message, $attribution);
 
 if ($lead_captured || $mail_sent) {
     log_event('CONTACT_FORM_SUBMITTED', [
         'email' => $email,
         'name' => $name,
+        'lead_id' => $lead_id,
+        'campaign' => $attribution['utm_campaign'],
         'mail_sent' => $mail_sent,
         'lead_captured' => $lead_captured
     ]);
     record_rate_limit($cache_file);
     respond([
         'success' => true,
+        'lead_id' => $lead_id,
         'message' => 'Thank you! We\'ll be in touch within 1-2 business days.'
     ], 200);
 } else {
@@ -128,13 +136,15 @@ function respond($data, $code = 200) {
  * Durably append a consultation request to disk so leads survive mail() failures.
  * Returns true when the line was written.
  */
-function record_contact_submission($name, $email, $phone, $service, $message) {
+function record_contact_submission($lead_id, $name, $email, $phone, $service, $message, $attribution) {
     $entry = [
+        'lead_id' => $lead_id,
         'name' => $name,
         'email' => $email,
         'phone' => $phone,
         'service' => $service,
         'message' => $message,
+        'attribution' => $attribution,
         'submitted_at' => date('Y-m-d H:i:s'),
         'ip' => pid_sanitize_ip($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'),
     ];
@@ -142,18 +152,25 @@ function record_contact_submission($name, $email, $phone, $service, $message) {
     return @file_put_contents(SUBMISSIONS_FILE, $line, FILE_APPEND | LOCK_EX) !== false;
 }
 
-function send_contact_emails($name, $email, $phone, $service, $message) {
+function send_contact_emails($lead_id, $name, $email, $phone, $service, $message, $attribution) {
     $to = RECIPIENT_EMAIL;
     $subject = 'New Consultation Request from ' . $name;
 
     // Build professional email body
     $body = "=== NEW CONSULTATION REQUEST ===\n\n";
+    $body .= "Lead ID: {$lead_id}\n";
     $body .= "Name: {$name}\n";
     $body .= "Email: {$email}\n";
     $body .= "Phone: " . ($phone ?: 'Not provided') . "\n";
     $body .= "Service Interest: " . ($service ?: 'Not specified') . "\n";
     $body .= "\n--- MESSAGE ---\n";
     $body .= "{$message}\n";
+    $body .= "\n--- MARKETING ATTRIBUTION ---\n";
+    foreach ($attribution as $key => $value) {
+        if ($value !== '') {
+            $body .= ucwords(str_replace('_', ' ', $key)) . ": {$value}\n";
+        }
+    }
     $body .= "\n--- SUBMISSION DETAILS ---\n";
     $body .= "Submitted from: {$_SERVER['HTTP_HOST']}\n";
     $body .= "IP Address: " . pid_sanitize_ip($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1') . "\n";
@@ -224,3 +241,4 @@ function log_event($event, $data = []) {
     @error_log($entry, 3, LOG_FILE);
 }
 ?>
+
