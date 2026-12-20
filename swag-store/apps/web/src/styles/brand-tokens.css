@@ -64,7 +64,6 @@
   --font-body:    'Lato', 'Helvetica Neue', Arial, sans-serif;
   --font-email-heading: Georgia, 'Times New Roman', serif;
   --font-email-body:    Arial, Helvetica, sans-serif;
-
   --weight-h1: 700;
   --weight-h2: 600;
   --weight-h3: 600;
@@ -72,7 +71,6 @@
   --weight-eyebrow: 700;
   --line-height-body: 1.45;
   --tracking-eyebrow: 0.14em;   /* Brand Kit range: +12% to +16% */
-
   --text-xs:   clamp(0.75rem,  1.5vw, 0.875rem);
   --text-sm:   clamp(0.875rem, 1.8vw, 1rem);
   --text-base: clamp(1rem,     2vw,   1.125rem);
