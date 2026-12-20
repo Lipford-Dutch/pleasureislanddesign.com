@@ -1,0 +1,13 @@
+@import "./brand-tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fonts are self-hosted (public/fonts, OFL) so CSP needs no third-party font origin. */
+@font-face { font-family: "Playfair Display"; src: url("/fonts/PlayfairDisplay-Variable.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("/fonts/Lato-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Lato"; src: url("/fonts/Lato-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+.container-pid { max-width: var(--container-max); margin-inline: auto; padding-inline: var(--container-pad); }
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { left: 1rem; top: 1rem; z-index: 1000; background: var(--pid-gold); color: var(--pid-navy-dark); padding: .5rem 1rem; }

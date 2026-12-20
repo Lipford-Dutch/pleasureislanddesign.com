@@ -1,0 +1,161 @@
+/* =============================================================================
+   brand-tokens.css — Pleasure Island Design Brand Kit, Edition 1 (Dec 2026)
+   -----------------------------------------------------------------------------
+   SINGLE SOURCE OF TRUTH for every color, font, radius, shadow and spacing value
+   in the swag shop. Tailwind (tailwind.config.ts) maps its theme 1:1 onto these
+   custom properties, so re-skinning the store = edit THIS file + brand.config.ts.
+
+   Values mirror :root in www.pleasureislanddesign.com/styles.css so the shop is
+   visually indistinguishable from the main site.
+   ============================================================================= */
+
+:root {
+  /* ---- Brand palette (do not add colors outside this set) ---------------- */
+  --pid-navy:        #1E3A5F;  /* Primary dark: headers, hero, QR modules     */
+  --pid-navy-light:  #2D5080;
+  --pid-navy-dark:   #0F1E30;  /* Label color on gold CTAs (6.3:1)            */
+  --pid-sage:        #7DA69E;  /* Coastal accent: secondary buttons, icons    */
+  --pid-sage-light:  #9DBFB8;
+  --pid-sage-dark:   #5B8078;
+  --pid-gold:        #C4973B;  /* Primary CTA fill, rules, highlights         */
+  --pid-gold-light:  #D4A94E;
+  --pid-cream:       #F9F6F1;  /* Page surface                                */
+  --pid-cream-dark:  #EDE8E0;  /* Card / zebra surface                        */
+  --pid-white:       #FFFFFF;
+  --pid-text:        #1C1C1E;  /* Body text — NEVER pure #000000              */
+  --pid-text-muted:  #5A5A6E;  /* Secondary text on cream                     */
+
+  /* ---- Status colors (derived, used only for admin badges) --------------- */
+  --pid-success:     #2F6B4F;
+  --pid-warning:     #8A5A00;
+  --pid-danger:      #9B2C2C;
+
+  /* ---- Semantic roles (components consume THESE, not raw palette) -------- */
+  --color-bg:              var(--pid-cream);
+  --color-surface:         var(--pid-white);
+  --color-surface-alt:     var(--pid-cream-dark);
+  --color-text:            var(--pid-text);
+  --color-text-muted:      var(--pid-text-muted);
+  --color-header-bg:       var(--pid-navy);
+  --color-header-text:     var(--pid-white);
+  --color-footer-bg:       var(--pid-navy-dark);
+  --color-footer-text:     var(--pid-cream);
+  --color-rule:            var(--pid-gold);
+  --color-focus:           var(--pid-gold);
+  --color-link:            var(--pid-navy);
+  --color-link-hover:      var(--pid-navy-light);
+
+  /* ---- WCAG 2 contrast-locked button pairs -------------------------------
+     Gold CTA   : label = navy-dark #0F1E30 (6.3:1). NEVER white on gold.
+     Sage       : label = navy-dark. NEVER white on sage.
+     Navy       : label = white or cream.                                     */
+  --btn-primary-bg:        var(--pid-gold);
+  --btn-primary-bg-hover:  var(--pid-gold-light);
+  --btn-primary-fg:        var(--pid-navy-dark);
+  --btn-secondary-bg:      var(--pid-sage);
+  --btn-secondary-bg-hover:var(--pid-sage-light);
+  --btn-secondary-fg:      var(--pid-navy-dark);
+  --btn-navy-bg:           var(--pid-navy);
+  --btn-navy-bg-hover:     var(--pid-navy-light);
+  --btn-navy-fg:           var(--pid-white);
+
+  /* ---- Typography --------------------------------------------------------- */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'Lato', 'Helvetica Neue', Arial, sans-serif;
+  --font-email-heading: Georgia, 'Times New Roman', serif;
+  --font-email-body:    Arial, Helvetica, sans-serif;
+
+  --weight-h1: 700;
+  --weight-h2: 600;
+  --weight-h3: 600;
+  --weight-body: 400;
+  --weight-eyebrow: 700;
+  --line-height-body: 1.45;
+  --tracking-eyebrow: 0.14em;   /* Brand Kit range: +12% to +16% */
+
+  --text-xs:   clamp(0.75rem,  1.5vw, 0.875rem);
+  --text-sm:   clamp(0.875rem, 1.8vw, 1rem);
+  --text-base: clamp(1rem,     2vw,   1.125rem);
+  --text-lg:   clamp(1.125rem, 2.2vw, 1.25rem);
+  --text-xl:   clamp(1.25rem,  2.5vw, 1.5rem);
+  --text-2xl:  clamp(1.5rem,   3vw,   2rem);
+  --text-3xl:  clamp(2rem,     4vw,   2.75rem);
+  --text-4xl:  clamp(2.5rem,   5vw,   3.5rem);
+
+  /* ---- Layout, radius, shadow (shadows tinted navy, never black) --------- */
+  --container-max: 1200px;
+  --container-pad: clamp(1rem, 4vw, 2rem);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 3px rgba(30, 58, 95, 0.08), 0 1px 2px rgba(30, 58, 95, 0.06);
+  --shadow-md: 0 4px 16px rgba(30, 58, 95, 0.10), 0 2px 6px rgba(30, 58, 95, 0.06);
+  --shadow-lg: 0 10px 40px rgba(30, 58, 95, 0.14), 0 4px 12px rgba(30, 58, 95, 0.08);
+  --transition-base: 250ms ease;
+
+  /* ---- Logo guardrails ---------------------------------------------------- */
+  --logo-lockup-min-width: 200px;  /* below this → Badge Mark                */
+  --logo-badge-min-size:   32px;
+  --logo-clearspace:       25%;    /* of lockup height, all sides            */
+
+  /* ---- QR code (Brand Kit QR rules) -------------------------------------- */
+  --qr-fg: var(--pid-navy);
+  --qr-bg: var(--pid-cream);
+  --qr-min-size: 220px;
+}
+
+/* ---- Base typography bound to tokens ----------------------------------- */
+html { color: var(--color-text); background: var(--color-bg); }
+body {
+  font-family: var(--font-body);
+  font-weight: var(--weight-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .font-display { font-family: var(--font-display); color: var(--pid-navy); }
+h1 { font-weight: var(--weight-h1); }
+h2 { font-weight: var(--weight-h2); }
+h3 { font-weight: var(--weight-h3); }
+.eyebrow {
+  font-family: var(--font-body);
+  font-weight: var(--weight-eyebrow);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-eyebrow);
+  font-size: var(--text-xs);
+  color: var(--pid-sage-dark);
+}
+.on-navy, .on-navy h1, .on-navy h2, .on-navy h3 { color: var(--pid-white); }
+
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* ---- Buttons (contrast pairs are enforced here, not per-component) ----- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  font-family: var(--font-body); font-weight: 700; letter-spacing: .02em;
+  padding: .8rem 1.5rem; border-radius: var(--radius-sm); border: 2px solid transparent;
+  transition: background var(--transition-base), border-color var(--transition-base);
+  cursor: pointer; text-decoration: none; min-height: 44px; /* touch target */
+}
+.btn-gold  { background: var(--btn-primary-bg);   color: var(--btn-primary-fg);   border-color: var(--btn-primary-bg); }
+.btn-gold:hover, .btn-gold:focus-visible { background: var(--btn-primary-bg-hover); border-color: var(--btn-primary-bg-hover); }
+.btn-sage  { background: var(--btn-secondary-bg); color: var(--btn-secondary-fg); border-color: var(--btn-secondary-bg); }
+.btn-sage:hover, .btn-sage:focus-visible { background: var(--btn-secondary-bg-hover); border-color: var(--btn-secondary-bg-hover); }
+.btn-navy  { background: var(--btn-navy-bg);      color: var(--btn-navy-fg);      border-color: var(--btn-navy-bg); }
+.btn-navy:hover, .btn-navy:focus-visible { background: var(--btn-navy-bg-hover); border-color: var(--btn-navy-bg-hover); }
+.btn-outline { background: transparent; color: var(--pid-navy); border-color: var(--pid-navy); }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
+.gold-rule { height: 3px; width: 64px; background: var(--color-rule); border: 0; }
+
+/* AI-generated imagery must carry a visible label (Brand Kit §Creative). */
+.ai-label {
+  position: absolute; left: .5rem; bottom: .5rem;
+  background: rgba(15, 30, 48, .82); color: var(--pid-cream);
+  font: 700 11px/1.2 var(--font-body); letter-spacing: .04em;
+  padding: .25rem .5rem; border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

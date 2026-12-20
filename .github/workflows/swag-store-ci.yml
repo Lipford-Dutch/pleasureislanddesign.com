@@ -1,0 +1,56 @@
+name: swag-store-ci
+on:
+  push:
+    branches: [main]
+    paths: ['swag-store/**', '.github/workflows/swag-store-ci.yml']
+  pull_request:
+    paths: ['swag-store/**', '.github/workflows/swag-store-ci.yml']
+permissions: { contents: read }
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: swag-store/apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: swag-store/apps/web/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Dependency audit (fail on high/critical in runtime deps)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Brand guardrails — no banned words/claims in UI copy
+        working-directory: swag-store
+        run: |
+          ! grep -rniE '\b(cheap|budget|bargain)\b|#1\b|500\+|5-star' apps/web/src --include=*.tsx \
+            | grep -v 'guardrail'
+
+  image:
+    runs-on: ubuntu-latest
+    needs: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build runtime image
+        run: docker build --target runner -t pid-swag-shop:ci swag-store/apps/web
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: pid-swag-shop:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy config scan (Dockerfile, compose, nginx)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: swag-store
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Secret scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: secret
+          scan-ref: swag-store
+          exit-code: "1"

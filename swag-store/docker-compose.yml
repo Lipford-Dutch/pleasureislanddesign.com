@@ -1,0 +1,128 @@
+# Pleasure Island Design — Swag Shop
+# Usage: cp .env.example .env && edit; then see docs/DEPLOY.md
+name: pid-swag-shop
+
+x-hardening: &hardening
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+
+x-app-env: &app-env
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgresql://pid_app:${APP_DB_PASSWORD}@db:5432/pid_shop?schema=public&connection_limit=10
+
+services:
+  db:
+    image: postgres:16-alpine
+    <<: *hardening
+    cap_add: ["CHOWN", "SETUID", "SETGID", "FOWNER", "DAC_READ_SEARCH"] # postgres entrypoint drops to uid 70
+    environment:
+      POSTGRES_DB: pid_shop
+      POSTGRES_USER: pid_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs: ["/var/run/postgresql", "/tmp"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pid_owner -d pid_shop"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: apply migrations as the schema owner, then lock down AuditLog.
+  migrate:
+    build: { context: ./apps/web, target: tools }
+    <<: *hardening
+    restart: "no"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://pid_owner:${POSTGRES_PASSWORD}@db:5432/pid_shop?schema=public
+    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db execute --schema prisma/schema.prisma --file prisma/post-migrate.sql"]
+    tmpfs: ["/tmp", "/home/node"]
+    depends_on: { db: { condition: service_healthy } }
+    networks: [backend]
+
+  web:
+    build: { context: ./apps/web, target: runner }
+    <<: [*hardening, *app-env]
+    tmpfs: ["/tmp", "/app/.next/cache"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend, edge, egress]
+    expose: ["3000"]
+    deploy: { resources: { limits: { memory: 768m } } }
+
+  # Releases expired inventory holds (manual Cash App 24h / COD / abandoned wallet), prunes rate-limit rows.
+  jobs:
+    build: { context: ./apps/web, target: tools }
+    <<: [*hardening, *app-env]
+    command: ["sh", "-c", "while true; do npm run --silent jobs:release-holds; sleep 300; done"]
+    tmpfs: ["/tmp", "/home/node"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend, egress]
+
+  # Ad-hoc: seed, create-admin. `docker compose run --rm tools …`
+  tools:
+    build: { context: ./apps/web, target: tools }
+    <<: [*hardening, *app-env]
+    restart: "no"
+    profiles: ["tools"]
+    tmpfs: ["/tmp", "/home/node"]
+    networks: [backend]
+
+  nginx:
+    image: nginx:1.27-alpine
+    <<: *hardening
+    cap_add: ["CHOWN", "SETUID", "SETGID", "NET_BIND_SERVICE"]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./infra/certbot/conf:/etc/letsencrypt:ro
+      - ./infra/certbot/www:/var/www/certbot:ro
+    tmpfs: ["/var/cache/nginx", "/var/run", "/tmp"]
+    depends_on: [web]
+    networks: [edge]
+
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt
+      - ./infra/certbot/www:/var/www/certbot
+    entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    networks: [egress]
+
+  # Daily encrypted pg_dump (age public-key encryption; private key stays OFF this server).
+  backup:
+    build: ./infra/backup
+    <<: *hardening
+    environment:
+      PGHOST: db
+      PGUSER: pid_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: pid_shop
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?set BACKUP_AGE_RECIPIENT (age public key)}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes: ["./backups:/backups"]
+    tmpfs: ["/tmp"]
+    depends_on: { db: { condition: service_healthy } }
+    networks: [backend]
+
+networks:
+  backend: { internal: true }   # db is unreachable from the internet and has no egress
+  edge: {}                      # nginx <-> web
+  egress: {}                    # web/jobs -> PayPal, Square, SMTP, Turnstile
+
+volumes:
+  pgdata:

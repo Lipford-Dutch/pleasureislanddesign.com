@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+backups/
+infra/certbot/
+*.dump
+*.age
+.DS_Store
+# raw phone photos stay out of git (originals may contain EXIF/GPS)
+scripts/raw/
+
+# The repo root ignores *.sql; the shop needs its Prisma migrations and post-migrate grants.
+!apps/web/prisma/**/*.sql
+*.tsbuildinfo
