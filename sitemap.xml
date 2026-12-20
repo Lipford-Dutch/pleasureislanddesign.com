@@ -78,4 +78,16 @@
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
+    <url>
+        <loc>https://www.pleasureislanddesign.com/blog/host-next-holiday-in-a-kitchen-you-love.html</loc>
+        <lastmod>2026-12-20</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://www.pleasureislanddesign.com/blog/new-year-kitchen-refresh-hardware-and-design-consultation-guide.html</loc>
+        <lastmod>2026-12-20</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
 </urlset>
