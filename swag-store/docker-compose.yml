@@ -84,12 +84,18 @@ services:
     <<: *hardening
     cap_add: ["CHOWN", "SETUID", "SETGID", "NET_BIND_SERVICE"]
     ports: ["80:80", "443:443"]
+    environment:
+      # The one place the public hostname is set. Certificate paths follow it.
+      SHOP_HOST: ${SHOP_HOST:?set SHOP_HOST in .env (e.g. shop.example.com)}
+      # Substitute only SHOP_HOST, so nginx's own $host / $remote_addr survive envsubst.
+      NGINX_ENVSUBST_FILTER: SHOP_HOST
     volumes:
       - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./infra/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./infra/nginx/templates:/etc/nginx/templates:ro
       - ./infra/certbot/conf:/etc/letsencrypt:ro
       - ./infra/certbot/www:/var/www/certbot:ro
-    tmpfs: ["/var/cache/nginx", "/var/run", "/tmp"]
+    # conf.d is writable because the entrypoint renders the template into it at start.
+    tmpfs: ["/var/cache/nginx", "/var/run", "/tmp", "/etc/nginx/conf.d"]
     depends_on: [web]
     networks: [edge]
 

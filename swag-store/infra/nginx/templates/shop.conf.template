@@ -1,9 +1,11 @@
-# shop.pleasureislanddesign.com — white-label: change server_name + cert paths.
+# Rendered at container start by the nginx image's envsubst step: ${SHOP_HOST} comes from
+# the environment (see docker-compose.yml). NGINX_ENVSUBST_FILTER keeps it to that one
+# variable, so nginx's own $host, $remote_addr and friends pass through untouched.
 
 server {
   listen 80;
   listen [::]:80;
-  server_name shop.pleasureislanddesign.com;
+  server_name ${SHOP_HOST};
   location /.well-known/acme-challenge/ { root /var/www/certbot; }
   location / { return 301 https://$host$request_uri; }
 }
@@ -20,11 +22,11 @@ server {
   listen 443 ssl;
   listen [::]:443 ssl;
   http2 on;
-  server_name shop.pleasureislanddesign.com;
+  server_name ${SHOP_HOST};
 
-  ssl_certificate     /etc/letsencrypt/live/shop.pleasureislanddesign.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/shop.pleasureislanddesign.com/privkey.pem;
-  ssl_trusted_certificate /etc/letsencrypt/live/shop.pleasureislanddesign.com/chain.pem;
+  ssl_certificate     /etc/letsencrypt/live/${SHOP_HOST}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${SHOP_HOST}/privkey.pem;
+  ssl_trusted_certificate /etc/letsencrypt/live/${SHOP_HOST}/chain.pem;
 
   # Headers that don't need a nonce (CSP is set per-request by the app's middleware)
   add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;

@@ -33,7 +33,12 @@ steps below.
 
 ## Production
 
-Prerequisites: a Linux VPS with Docker Engine 24+ and the Compose plugin, ports 80/443 open, and DNS `shop.pleasureislanddesign.com` pointing at the server.
+Prerequisites: a Linux VPS with Docker Engine 24+ and the Compose plugin, ports 80/443 open,
+and a DNS A/AAAA record for your hostname pointing at the server.
+
+The hostname lives in one place: `SHOP_HOST` in `.env`. Nginx's `server_name` and its
+certificate paths are both rendered from it at container start, so nothing else needs
+editing to point the store at a different name. Set `APP_URL` to `https://$SHOP_HOST`.
 
 ```bash
 git clone <this repo> pid-swag-shop && cd pid-swag-shop
@@ -43,7 +48,7 @@ mkdir -p backups infra/certbot/conf infra/certbot/www
 
 **1. First TLS certificate.** Nginx can't start without one, so the first run uses certbot standalone:
 ```bash
-docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone -d shop.pleasureislanddesign.com --agree-tos -m pleasureislanddesign@gmail.com --no-eff-email
+docker compose run --rm -p 80:80 --entrypoint certbot certbot certonly --standalone -d "$SHOP_HOST" --agree-tos -m pleasureislanddesign@gmail.com --no-eff-email
 ```
 
 **2. Start everything.** `migrate` runs first and must succeed before `web` starts:
