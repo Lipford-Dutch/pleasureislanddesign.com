@@ -3,6 +3,7 @@ import type { Order } from "@prisma/client";
 import { brand } from "@config/brand.config";
 import { db } from "../db";
 import { env } from "../env";
+import { HttpError } from "../http";
 import { logger } from "../logger";
 import { centsToDecimal } from "../pricing";
 import type { CaptureResult, InitiateResult, PaymentProvider, VerifiedWebhook } from "./types";
@@ -14,10 +15,17 @@ import type { CaptureResult, InitiateResult, PaymentProvider, VerifiedWebhook } 
  */
 const API = () => (env().PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
 
+/** Throws rather than calling PayPal with blank credentials when PAYPAL_MODE=off. */
+function credential(k: "PAYPAL_CLIENT_ID" | "PAYPAL_CLIENT_SECRET" | "PAYPAL_WEBHOOK_ID"): string {
+  const v = env()[k];
+  if (!v) throw new HttpError(422, "method_disabled", `${k} is unset (PAYPAL_MODE=off)`);
+  return v;
+}
+
 let tokenCache: { token: string; exp: number } | null = null;
 async function accessToken(): Promise<string> {
   if (tokenCache && tokenCache.exp > Date.now() + 60_000) return tokenCache.token;
-  const basic = Buffer.from(`${env().PAYPAL_CLIENT_ID}:${env().PAYPAL_CLIENT_SECRET}`).toString("base64");
+  const basic = Buffer.from(`${credential("PAYPAL_CLIENT_ID")}:${credential("PAYPAL_CLIENT_SECRET")}`).toString("base64");
   const res = await fetch(`${API()}/v1/oauth2/token`, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
@@ -134,7 +142,7 @@ function makeProvider(method: "PAYPAL" | "VENMO"): PaymentProvider {
         body: {
           auth_algo: h("paypal-auth-algo"), cert_url: certUrl, transmission_id: h("paypal-transmission-id"),
           transmission_sig: h("paypal-transmission-sig"), transmission_time: h("paypal-transmission-time"),
-          webhook_id: env().PAYPAL_WEBHOOK_ID, webhook_event: event,
+          webhook_id: credential("PAYPAL_WEBHOOK_ID"), webhook_event: event,
         },
       });
       if (status !== 200 || data.verification_status !== "SUCCESS") return null;
@@ -163,5 +171,5 @@ function makeProvider(method: "PAYPAL" | "VENMO"): PaymentProvider {
 export const paypalProvider = makeProvider("PAYPAL");
 export const venmoProvider = makeProvider("VENMO");
 /** Browser-safe client id for SDK v6 createInstance({ clientId }). */
-export const paypalClientId = () => env().PAYPAL_CLIENT_ID;
+export const paypalClientId = () => env().PAYPAL_CLIENT_ID ?? null;
 export const paypalSdkUrl = () => (env().PAYPAL_ENV === "live" ? "https://www.paypal.com/web-sdk/v6/core" : "https://www.sandbox.paypal.com/web-sdk/v6/core");

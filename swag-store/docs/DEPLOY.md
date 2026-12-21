@@ -1,5 +1,38 @@
 # Deploy — shop.pleasureislanddesign.com
 
+## Pilot on a lab machine (no domain, no TLS)
+
+To exercise the store before a public hostname exists, use the pilot overlay. It publishes
+`web` straight onto the host and leaves Nginx, certbot and the backup job out, so no
+certificate is needed. Everything else is what production runs: the database stays on an
+internal-only network, containers stay read-only, and `migrate` still gates `web`.
+
+```bash
+cp .env.example .env && chmod 600 .env
+# Set APP_URL to the http:// address the machine answers on, e.g. http://10.0.0.5:3000
+# Set PAYPAL_MODE=off unless you have PayPal credentials to test with.
+docker compose -f docker-compose.yml -f docker-compose.pilot.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.pilot.yml --profile tools \
+  run --rm tools npm run db:seed
+./scripts/smoke-test.sh          # BASE=http://10.0.0.5:3000 ./scripts/smoke-test.sh
+```
+
+Two things differ from production and matter:
+
+* **No TLS.** With a plain-HTTP `APP_URL` the admin session cookie drops its `Secure`
+  flag, because a browser would otherwise refuse to store it and admin login could not
+  work at all. Anyone who can watch the network can read that cookie, so run a pilot only
+  on a network you trust, and set `APP_URL` back to `https://` in production.
+* **Docker's published port bypasses `ufw`.** `ports:` writes its own iptables rules, so a
+  host firewall that does not mention 3000 will not keep anything out. To scope the pilot
+  to one subnet, either bind the port (`ports: ["127.0.0.1:3000:3000"]`) and reach it over
+  an SSH tunnel, or add a `DOCKER-USER` rule.
+
+Switch to the production stack by dropping `-f docker-compose.pilot.yml` and following the
+steps below.
+
+## Production
+
 Prerequisites: a Linux VPS with Docker Engine 24+ and the Compose plugin, ports 80/443 open, and DNS `shop.pleasureislanddesign.com` pointing at the server.
 
 ```bash

@@ -11,10 +11,12 @@ const schema = z.object({
   /** Pepper for hashing IPs / emails in rate-limit buckets and logs. */
   APP_HASH_PEPPER: z.string().min(32),
 
+  /** "off" launches without a PayPal Business account: PayPal and Venmo are hidden and refused. */
+  PAYPAL_MODE: z.enum(["on", "off"]).default("on"),
   PAYPAL_ENV: z.enum(["sandbox", "live"]).default("sandbox"),
-  PAYPAL_CLIENT_ID: z.string().min(1),
-  PAYPAL_CLIENT_SECRET: z.string().min(1),
-  PAYPAL_WEBHOOK_ID: z.string().min(1),
+  PAYPAL_CLIENT_ID: z.string().optional(),
+  PAYPAL_CLIENT_SECRET: z.string().optional(),
+  PAYPAL_WEBHOOK_ID: z.string().optional(),
 
   CASHAPP_MODE: z.enum(["automated", "manual", "off"]).default("manual"),
   SQUARE_ENV: z.enum(["sandbox", "production"]).default("sandbox"),
@@ -34,6 +36,11 @@ const schema = z.object({
   METRICS_TOKEN: z.string().optional(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(1),
 }).superRefine((e, ctx) => {
+  if (e.PAYPAL_MODE === "on") {
+    for (const k of ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID"] as const) {
+      if (!e[k]) ctx.addIssue({ code: "custom", path: [k], message: "required when PAYPAL_MODE=on (set PAYPAL_MODE=off to launch without PayPal)" });
+    }
+  }
   if (e.CASHAPP_MODE === "automated") {
     for (const k of ["SQUARE_ACCESS_TOKEN", "SQUARE_LOCATION_ID", "SQUARE_WEBHOOK_SIGNATURE_KEY", "SQUARE_WEBHOOK_URL", "SQUARE_API_VERSION"] as const) {
       if (!e[k]) ctx.addIssue({ code: "custom", path: [k], message: "required when CASHAPP_MODE=automated" });

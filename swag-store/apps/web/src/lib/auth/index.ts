@@ -54,7 +54,10 @@ export async function createSession(userId: string, mfaPassed: boolean): Promise
       ipHash: pseudonymize(h.get("x-forwarded-for") ?? ""), userAgent: (h.get("user-agent") ?? "").slice(0, 200),
     },
   });
-  (await cookies()).set(COOKIE, token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_HOURS * 3600 });
+  // Secure whenever the site itself is HTTPS. Only a plain-HTTP APP_URL (a LAN pilot) drops the
+  // flag, because a browser would otherwise refuse to store the cookie and admin login would fail.
+  const secure = env().APP_URL.startsWith("https://");
+  (await cookies()).set(COOKIE, token, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: SESSION_HOURS * 3600 });
 }
 
 export async function destroySession(): Promise<void> {

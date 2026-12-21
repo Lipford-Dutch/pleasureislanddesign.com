@@ -28,13 +28,15 @@ const usd = (c: number) => new Intl.NumberFormat("en-US", { style: "currency", c
 const newKey = () => crypto.randomUUID();
 
 export function CheckoutClient({ nonce, paypal, turnstileSiteKey, cashAppMode }: {
-  nonce: string; paypal: { clientId: string; sdkUrl: string }; turnstileSiteKey: string | null; cashAppMode: "automated" | "manual" | "off";
+  nonce: string; paypal: { clientId: string; sdkUrl: string } | null; turnstileSiteKey: string | null; cashAppMode: "automated" | "manual" | "off";
 }) {
+  // PayPal/Venmo disappear when PAYPAL_MODE=off, so the default must fall through to what is left.
+  const fallbackMethod: Method = paypal ? "PAYPAL" : cashAppMode !== "off" ? "CASHAPP" : "COD";
   const router = useRouter();
   const items = useCart();
   const [f, setF] = useState({ name: "", email: "", phone: "", zip: "", line1: "", line2: "", city: "", state: "NC", coupon: "" });
   const [fulfillment, setFulfillment] = useState<Fulfillment>("SHIP");
-  const [method, setMethod] = useState<Method>("PAYPAL");
+  const [method, setMethod] = useState<Method>(fallbackMethod);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,8 +64,8 @@ export function CheckoutClient({ nonce, paypal, turnstileSiteKey, cashAppMode }:
   // Local options vanish outside the service area.
   useEffect(() => {
     if (quote && !quote.options.localFulfillment && fulfillment !== "SHIP") setFulfillment("SHIP");
-    if (quote && !quote.options.cod && method === "COD") setMethod("PAYPAL");
-  }, [quote, fulfillment, method]);
+    if (quote && !quote.options.cod && method === "COD") setMethod(fallbackMethod);
+  }, [quote, fulfillment, method, fallbackMethod]);
 
   const payload = useCallback(() => ({
     items, fulfillment, zip: f.zip, couponCode: f.coupon || undefined, paymentMethod: method,
@@ -86,11 +88,11 @@ export function CheckoutClient({ nonce, paypal, turnstileSiteKey, cashAppMode }:
 
   // PayPal / Venmo via SDK v6.
   const onSdkLoaded = useCallback(async () => {
-    if (!window.paypal) return;
+    if (!window.paypal || !paypal) return;
     sdk.current = await window.paypal.createInstance({ clientId: paypal.clientId, components: ["paypal-payments", "venmo-payments"], pageType: "checkout" });
     const m = await sdk.current.findEligibleMethods({ currencyCode: "USD" });
     setEligible({ paypal: m.isEligible("paypal"), venmo: m.isEligible("venmo") });
-  }, [paypal.clientId]);
+  }, [paypal]);
 
   function startWallet(kind: "PAYPAL" | "VENMO") {
     if (!sdk.current) return;
@@ -137,15 +139,15 @@ export function CheckoutClient({ nonce, paypal, turnstileSiteKey, cashAppMode }:
   if (!items.length) return <div className="container-pid py-20"><h1 className="text-3xl">Your bag is empty</h1><a href="/" className="btn btn-gold mt-6">Browse the shop</a></div>;
 
   const methods: { id: Method; label: string; hint: string; show: boolean }[] = [
-    { id: "PAYPAL", label: "PayPal", hint: "Pay with your PayPal balance, bank or card on PayPal's secure page.", show: eligible.paypal || !sdk.current },
-    { id: "VENMO", label: "Venmo", hint: "Approve in the Venmo app.", show: eligible.venmo },
+    { id: "PAYPAL", label: "PayPal", hint: "Pay with your PayPal balance, bank or card on PayPal's secure page.", show: !!paypal && (eligible.paypal || !sdk.current) },
+    { id: "VENMO", label: "Venmo", hint: "Approve in the Venmo app.", show: !!paypal && eligible.venmo },
     { id: "CASHAPP", label: "Cash App", hint: cashAppMode === "manual" ? `Send to ${brand.payments.cashApp.cashtag} with your order code. We hold items ${brand.payments.cashApp.manualHoldHours} hours.` : "Scan or tap to pay with Cash App Pay.", show: cashAppMode !== "off" },
     { id: "COD", label: "Pay in person (local)", hint: `Cash at pickup/delivery in ${brand.contact.serviceArea}. Orders up to ${usd(brand.fulfillment.cod.maxOrderCents)}; email code required.`, show: !!quote?.options.cod },
   ];
 
   return (
     <div className="container-pid py-12">
-      <Script src={paypal.sdkUrl} nonce={nonce} strategy="afterInteractive" onLoad={onSdkLoaded} />
+      {paypal && <Script src={paypal.sdkUrl} nonce={nonce} strategy="afterInteractive" onLoad={onSdkLoaded} />}
       {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" nonce={nonce} strategy="afterInteractive" onLoad={onTurnstileLoaded} />}
       <h1 className="text-4xl">Checkout</h1>
       <hr className="gold-rule my-5" />
@@ -184,7 +186,7 @@ export function CheckoutClient({ nonce, paypal, turnstileSiteKey, cashAppMode }:
                 <Choice key={m.id} name="method" checked={method === m.id} onChange={() => setMethod(m.id)} label={m.label} hint={m.hint} />
               ))}
             </div>
-            <p className="mt-3 text-xs text-ink-muted">We never see or store card numbers. Payments are handled by PayPal, Venmo and Cash App.</p>
+            <p className="mt-3 text-xs text-ink-muted">We never see or store card numbers. Payments are handled by {paypal ? "PayPal, Venmo and Cash App" : "Cash App"}.</p>
           </fieldset>
           <div ref={captchaEl} />
         </div>

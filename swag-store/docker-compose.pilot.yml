@@ -1,0 +1,26 @@
+# Pilot overlay — a LAN-reachable store for testing before a public domain exists.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.pilot.yml up -d
+#
+# Differences from the production stack:
+#   * web is published straight onto the host, so no Nginx and no TLS certificate is needed.
+#   * nginx, certbot and backup never start (they are replaced by no-op profiles).
+# Everything else — the internal-only database, the read-only containers, the migration
+# gate, the hold-release job — is exactly what production runs.
+#
+# Because there is no TLS, set APP_URL to the http:// address in .env. The admin session
+# cookie follows that scheme, so admin login works over the LAN but is NOT private: run the
+# pilot on a trusted network only, and switch APP_URL back to https:// in production.
+services:
+  web:
+    # 0.0.0.0 so other machines on the lab network can reach it. Change to 127.0.0.1:3000
+    # to keep the pilot on this host alone.
+    ports: ["3000:3000"]
+
+  # Edge and backup services are not part of a LAN pilot.
+  nginx:
+    profiles: ["disabled"]
+  certbot:
+    profiles: ["disabled"]
+  backup:
+    profiles: ["disabled"]

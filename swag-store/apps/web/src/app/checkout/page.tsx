@@ -9,10 +9,11 @@ export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
   const nonce = (await headers()).get("x-nonce") ?? "";
+  const clientId = env().PAYPAL_MODE === "on" ? paypalClientId() : null;
   return (
     <CheckoutClient
       nonce={nonce}
-      paypal={{ clientId: paypalClientId(), sdkUrl: paypalSdkUrl() }}
+      paypal={clientId ? { clientId, sdkUrl: paypalSdkUrl() } : null}
       turnstileSiteKey={env().TURNSTILE_SITE_KEY ?? null}
       cashAppMode={env().CASHAPP_MODE}
     />

@@ -24,6 +24,7 @@ export function resolveProvider(choice: "PAYPAL" | "VENMO" | "CASHAPP" | "COD"):
     if (!enabled.includes("cashapp") || env().CASHAPP_MODE === "off") throw new HttpError(422, "method_disabled");
     return env().CASHAPP_MODE === "automated" ? cashAppAutomatedProvider : cashAppManualProvider;
   }
+  if ((choice === "PAYPAL" || choice === "VENMO") && env().PAYPAL_MODE === "off") throw new HttpError(422, "method_disabled");
   const key = choice.toLowerCase() as "paypal" | "venmo" | "cod";
   if (!enabled.includes(key)) throw new HttpError(422, "method_disabled");
   return BY_METHOD[choice];
