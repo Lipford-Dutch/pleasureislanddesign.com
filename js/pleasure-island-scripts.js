@@ -624,9 +624,6 @@
             currency: 'USD'
           };
           trackConversion('generate_lead', leadParams);
-          safeGtag('event', 'form_submission', Object.assign({}, leadParams, {
-            lead_event: false
-          }));
           form.reset();
         } else {
           // Surface the server's specific reason (validation / rate-limit) when present.
