@@ -1,0 +1,100 @@
+# The swag shop, as a vhost for an nginx already running on the host.
+# Install as /etc/nginx/sites-available/pid-swag-shop and symlink into sites-enabled,
+# with ${SHOP_HOST} substituted (see docs/DEPLOY.md). Needs pid-swag-zones.conf in conf.d.
+#
+# Differences from the container vhost (infra/nginx/templates/shop.conf.template):
+#   * proxy_pass goes to the loopback upstream, not the compose service name.
+#   * There is NO `default_server` / ssl_reject_handshake block. The host already has a
+#     catch-all server, and a second default_server on the same port is a config error.
+#     An explicit server_name still wins over the catch-all, so the shop is reached by
+#     name and anything else keeps going to the existing site.
+#   * ssl_protocols is set here rather than in http context, so it cannot narrow TLS for
+#     the other sites on this host.
+
+server {
+  listen 80;
+  listen [::]:80;
+  server_name ${SHOP_HOST};
+
+  # Certbot renewals (webroot). Must stay reachable over plain HTTP.
+  location /.well-known/acme-challenge/ { root /var/www/certbot; }
+  location / { return 301 https://$host$request_uri; }
+}
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name ${SHOP_HOST};
+
+  ssl_certificate     /etc/letsencrypt/live/${SHOP_HOST}/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/${SHOP_HOST}/privkey.pem;
+  ssl_trusted_certificate /etc/letsencrypt/live/${SHOP_HOST}/chain.pem;
+  ssl_protocols TLSv1.3;
+
+  # Headers that don't need a nonce (CSP is set per-request by the app's middleware)
+  add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  add_header X-Frame-Options "DENY" always;
+
+  limit_conn pid_perip 30;
+
+  client_max_body_size 64k;
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+  proxy_set_header Host $host;
+  # Overwrite (not append) so clients can't spoof their IP; app trusts exactly 1 hop.
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+  proxy_hide_header X-Powered-By;
+  proxy_read_timeout 30s;
+
+  # Metrics are for an internal scraper only (it talks to 127.0.0.1:3001 directly)
+  location = /api/metrics { return 404; }
+
+  # Payment webhooks: no browser, higher burst, exact raw body passthrough
+  location /api/webhooks/ {
+    limit_req zone=pid_webhook burst=60 nodelay;
+    client_max_body_size 256k;
+    proxy_request_buffering on;
+    proxy_pass http://pid_swag_web;
+  }
+
+  location ~ ^/api/admin/(login|mfa)$ {
+    limit_req zone=pid_auth burst=5 nodelay;
+    proxy_pass http://pid_swag_web;
+  }
+
+  location /api/ {
+    limit_req zone=pid_api burst=20 nodelay;
+    proxy_pass http://pid_swag_web;
+  }
+
+  location /admin {
+    limit_req zone=pid_general burst=20 nodelay;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header Cache-Control "no-store" always;
+    proxy_pass http://pid_swag_web;
+  }
+
+  # Immutable, fingerprinted assets
+  location /_next/static/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    proxy_pass http://pid_swag_web;
+  }
+  location ~ ^/(products|brand|fonts)/ {
+    add_header Cache-Control "public, max-age=604800";
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    proxy_pass http://pid_swag_web;
+  }
+
+  location / {
+    limit_req zone=pid_general burst=40 nodelay;
+    proxy_pass http://pid_swag_web;
+  }
+}

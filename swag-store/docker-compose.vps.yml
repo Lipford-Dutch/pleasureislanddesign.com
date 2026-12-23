@@ -1,0 +1,24 @@
+# VPS overlay — the store behind an nginx that is already on the host.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d
+#
+# The host (cbgoc-cloud) already runs nginx on 80/443 for another site and already has
+# certbot, so this stack does not bring its own edge: nginx, certbot and the container
+# backup job stay out, and the app is published on loopback only. The host vhost in
+# infra/nginx/host/ proxies to it and carries the same rate limits and header rules the
+# container vhost had.
+#
+# Port 3001, not 3000: Grafana holds 127.0.0.1:3000 on this host.
+#
+# TRUST_PROXY_HOPS stays 1 in .env — the host nginx is exactly one proxy in front.
+services:
+  web:
+    ports: ["127.0.0.1:3001:3000"]
+
+  nginx:
+    profiles: ["disabled"]
+  certbot:
+    profiles: ["disabled"]
+  # Re-enable once BACKUP_AGE_RECIPIENT holds a real age public key.
+  backup:
+    profiles: ["disabled"]

@@ -31,6 +31,56 @@ Two things differ from production and matter:
 Switch to the production stack by dropping `-f docker-compose.pilot.yml` and following the
 steps below.
 
+## Deploying behind an nginx that is already on the host
+
+This is how `shop.pleasureislanddesign.com` runs on the `cbgoc-cloud` VPS, where nginx
+already serves another site on 80/443 and certbot is already installed. The stack brings
+no edge of its own: the app listens on loopback and the host nginx proxies to it.
+
+```bash
+# On the VPS
+mkdir -p /opt/pid-swag-shop            # then rsync the swag-store/ tree here
+cd /opt/pid-swag-shop
+cp .env.example .env && chmod 600 .env # generate secrets ON the server
+docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.vps.yml --profile tools \
+  run --rm tools npm run db:seed
+```
+
+`docker-compose.vps.yml` publishes the app on `127.0.0.1:3001` and disables the nginx,
+certbot and backup services. Port 3001 rather than 3000 because Grafana holds 3000 on
+that host — check `ss -ltnp` before assuming a port is free.
+
+Then the host nginx, in three additive steps. Nothing here edits an existing vhost:
+
+```bash
+# 1. http-context zones and the loopback upstream (all names prefixed pid_)
+cp infra/nginx/host/pid-swag-zones.conf /etc/nginx/conf.d/
+
+# 2. a temporary vhost so certbot can answer the HTTP-01 challenge; --standalone
+#    cannot be used because port 80 is taken
+mkdir -p /var/www/certbot
+sed "s|\${SHOP_HOST}|$SHOP_HOST|g" infra/nginx/host/pid-swag-acme.conf.template \
+  > /etc/nginx/conf.d/pid-swag-acme.conf
+nginx -t && systemctl reload nginx
+
+# 3. once DNS for $SHOP_HOST points at this server:
+certbot certonly --webroot -w /var/www/certbot -d "$SHOP_HOST"
+sed "s|\${SHOP_HOST}|$SHOP_HOST|g" infra/nginx/host/shop.conf.template \
+  > /etc/nginx/sites-available/pid-swag-shop
+ln -sf /etc/nginx/sites-available/pid-swag-shop /etc/nginx/sites-enabled/
+rm -f /etc/nginx/conf.d/pid-swag-acme.conf   # shop.conf carries its own acme location
+nginx -t && systemctl reload nginx
+```
+
+Always gate the reload on `nginx -t`, and if it fails remove the files just added rather
+than leaving a shared host in a broken state.
+
+Two differences from the container vhost are deliberate: there is no `default_server` /
+`ssl_reject_handshake` block, because a second default server on the same port is a
+configuration error on a host that already has one; and `ssl_protocols TLSv1.3` is set in
+the server block rather than http context, so it cannot narrow TLS for the other sites.
+
 ## Production
 
 Prerequisites: a Linux VPS with Docker Engine 24+ and the Compose plugin, ports 80/443 open,
