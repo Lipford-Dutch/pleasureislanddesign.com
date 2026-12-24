@@ -107,7 +107,7 @@ export const brand: BrandConfig = {
   },
   logo: {
     lockup: { src: "/brand/pid-logo-v2-header.png", width: 330, height: 67, alt: "Pleasure Island Design" },
-    badge: { src: "/brand/pid-logo-mark.svg", minSizePx: 32, alt: "Pleasure Island Design" },
+    badge: { src: "/brand/pid-badge-v2.svg", minSizePx: 32, alt: "Pleasure Island Design" },
     lockupMinWidthPx: 200,
     favicon: "/brand/favicon.ico",
     appleTouchIcon: "/brand/apple-touch-icon.png",

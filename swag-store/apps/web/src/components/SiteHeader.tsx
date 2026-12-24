@@ -34,7 +34,20 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <CartLink />
+        <div className="flex items-center gap-3">
+          <CartLink />
+          {/* Native disclosure: works without JavaScript and is keyboard accessible. */}
+          <details className="relative lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-sm border-2 border-navy-light px-3 text-sm font-bold [&::-webkit-details-marker]:hidden">Menu</summary>
+            <nav aria-label="Mobile navigation" className="absolute right-0 top-full mt-2 w-56 rounded-md bg-navy-dark p-2 shadow-lg">
+              <ul>
+                {brand.nav.map((n) => (
+                  <li key={n.label}><a href={n.href} className="block rounded-sm px-3 py-3 text-cream hover:bg-navy hover:text-gold-light" aria-current={n.href === "/" ? "page" : undefined}>{n.label}</a></li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        </div>
       </div>
     </header>
   );
