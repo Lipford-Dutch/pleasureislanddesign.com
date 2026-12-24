@@ -26,6 +26,10 @@ CMD ["npm", "run", "db:migrate"]
 
 # ---- runtime: standalone server only
 FROM base AS runner
+# The server runs on `node` alone. Dropping the package managers removes their bundled
+# dependencies (and advisories) from production, and apt-get upgrade picks up OS fixes.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
