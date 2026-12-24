@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getProduct } from "@/lib/catalog";
+import { bySize, getProduct } from "@/lib/catalog";
 import { formatUsd } from "@/lib/pricing";
 import { ProductView } from "@/components/ProductView";
 
@@ -16,7 +16,7 @@ type SizeChart = { headers: string[]; rows: string[][] };
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const variants = p.variants.map((v) => ({
+  const variants = [...p.variants].sort(bySize).map((v) => ({
     id: v.id, color: v.color, size: v.size, priceLabel: formatUsd(v.priceCents), available: Math.max(0, v.stockOnHand - v.stockReserved),
   }));
   const chart = p.sizeChart as SizeChart | null;

@@ -19,7 +19,7 @@ export function ProductImage({ basePath, alt, kind = "photo", sizes = "(min-widt
         <img src={`${basePath}-2000.jpg`} alt={label ? `${alt} (${label})` : alt} width={2000} height={2000}
           loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} className="h-full w-full object-cover" />
       </picture>
-      {label && <figcaption className="ai-label">{label}</figcaption>}
+      {label && <figcaption className={kind === "ai" ? "ai-label ai-label-cover" : "ai-label"}>{label}</figcaption>}
     </figure>
   );
 }

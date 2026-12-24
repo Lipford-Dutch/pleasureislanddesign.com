@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAdmin, useAdminFetch } from "../client";
+import { ActionButton, useAdmin, useAdminFetch } from "../client";
 
 export function InventoryRow({ variantId, priceCents }: { variantId: string; priceCents: number }) {
   const post = useAdminFetch();
@@ -28,4 +28,14 @@ export function InventoryRow({ variantId, priceCents }: { variantId: string; pri
       {err && <span role="alert" className="text-xs text-danger">{err}</span>}
     </form>
   );
+}
+
+/** Publish / Hide. Warns when a listing still relies on AI illustrations or has nothing in stock. */
+export function PublishToggle({ productId, active, aiImages, available }: { productId: string; active: boolean; aiImages: number; available: number }) {
+  const post = useAdminFetch();
+  const { role } = useAdmin();
+  if (role !== "OWNER") return null;
+  const warnings = [aiImages > 0 && `${aiImages} image(s) are still AI illustrations`, available <= 0 && "nothing is in stock"].filter(Boolean);
+  const confirm = active ? "Hide this product from the shop?" : `Publish this product to the shop?${warnings.length ? `\n\nNote: ${warnings.join(" and ")}.` : ""}`;
+  return <ActionButton label={active ? "Hide" : "Publish"} tone={active ? "outline" : "gold"} confirm={confirm} run={() => post("/api/admin/products", { productId, active: !active })} />;
 }
