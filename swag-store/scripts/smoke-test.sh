@@ -57,6 +57,13 @@ for h in "x-content-type-options: nosniff" "referrer-policy" "content-security-p
     && ok "sends ${h%%:*} header" \
     || bad "sends ${h%%:*} header" "present" "missing"
 done
+for p in "/products/$SLUG" /cart /checkout /admin/login; do
+  curl -sS -D - -o /dev/null "$BASE$p" | grep -qi "content-security-policy:.*nonce-" \
+    && ok "CSP nonce on $p" || bad "CSP nonce on $p" "a CSP with a nonce" "missing"
+done
+upgrade=$(grep -ci "upgrade-insecure-requests" <<<"$HEAD" || true)
+case "$BASE" in https:*) want=1 ;; *) want=0 ;; esac
+check "insecure-request upgrade matches the scheme" "$want" "$upgrade"
 grep -qi "content-security-policy:.*nonce-" <<<"$HEAD" \
   && ok "CSP uses a per-request nonce" \
   || bad "CSP uses a per-request nonce" "nonce- in CSP" "no nonce"

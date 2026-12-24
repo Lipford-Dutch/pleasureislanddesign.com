@@ -9,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const PAYPAL = ["https://www.paypal.com", "https://www.sandbox.paypal.com", "https://*.paypal.com", "https://*.paypalobjects.com", "https://*.venmo.com"];
 const TURNSTILE = "https://challenges.cloudflare.com";
 
-function csp(nonce: string, admin: boolean): string {
+function csp(nonce: string, admin: boolean, https: boolean): string {
   const third = admin ? [TURNSTILE] : [...PAYPAL, TURNSTILE];
   return [
     `default-src 'self'`,
@@ -23,14 +23,16 @@ function csp(nonce: string, admin: boolean): string {
     `form-action 'self'`,
     `base-uri 'none'`,
     `object-src 'none'`,
-    `upgrade-insecure-requests`,
+    // Only over TLS: on the plain-HTTP lab pilot it makes browsers fetch CSS and images over https and fail.
+    ...(https ? [`upgrade-insecure-requests`] : []),
   ].join("; ");
 }
 
 export function middleware(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const admin = req.nextUrl.pathname.startsWith("/admin");
-  const policy = csp(nonce, admin);
+  const https = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https" || req.nextUrl.protocol === "https:";
+  const policy = csp(nonce, admin, https);
   const reqHeaders = new Headers(req.headers);
   reqHeaders.set("x-nonce", nonce);
   reqHeaders.set("Content-Security-Policy", policy);
@@ -44,6 +46,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Pages only — APIs return JSON, static assets are immutable.
-  matcher: [{ source: "/((?!api|_next/static|_next/image|products|brand|fonts|favicon.ico).*)", missing: [{ type: "header", key: "next-router-prefetch" }] }],
+  // Pages only — APIs return JSON, static assets are immutable. Product *images* live in /products/ too,
+  // so skip that folder by file extension: excluding the whole prefix would leave product pages without a CSP.
+  matcher: [{ source: "/((?!api|_next/static|_next/image|products/.*\\.(?:avif|webp|jpg)$|brand/|fonts/|favicon.ico).*)", missing: [{ type: "header", key: "next-router-prefetch" }] }],
 };
