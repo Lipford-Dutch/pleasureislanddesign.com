@@ -126,3 +126,5 @@ age -d -i key.txt backups/pid-YYYYmmdd-HHMM.dump.age | docker compose exec -T db
 ```
 
 **Running under `/shop` on the main domain instead:** keep this app on the subdomain and redirect `pleasureislanddesign.com/shop/*` to `shop.pleasureislanddesign.com/$1` (301) in the main site's host config. Path-prefix hosting would need `basePath` and a second set of CSP and cookie rules, so it isn't recommended.
+
+Day-to-day operation, rollback and troubleshooting are in [handoff/RUNBOOK.md](handoff/RUNBOOK.md). Use `SEED_PREVIEW=1` when seeding a pilot to see draft products; never in production.

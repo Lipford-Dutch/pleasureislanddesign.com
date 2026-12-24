@@ -9,7 +9,7 @@
 | Payments: PayPal + Venmo (SDK v6, Orders v2), Cash App manual + Square automated, COD with email code | ✅ (sandbox credentials needed) |
 | Admin: MFA login, order queue + Confirm Payment Received, inventory, promo codes, QR generator, CSV export | ✅ |
 | Docker Compose, Nginx TLS 1.3, encrypted backups, CI with Trivy | ✅ |
-| Verified locally | typecheck, 6 unit tests, production `next build`, full-stack smoke test (see README) |
+| Verified locally | typecheck, 11 unit tests, production `next build`, full-stack smoke test (see README) |
 
 ## Phase 1 — MVP launch (≈1–2 weeks of owner/operator time)
 1. **Accounts:** PayPal Business with Venmo enabled; your real Cash App `$Cashtag`; a Cloudflare Turnstile site; an SMTP provider (Postmark or Resend) with SPF/DKIM/DMARC.
