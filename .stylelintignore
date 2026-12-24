@@ -1,0 +1,4 @@
+node_modules/
+# The swag store is a Tailwind/Next.js app with its own CI (swag-store-ci.yml).
+# The marketing site's plain-CSS rules reject @tailwind directives.
+swag-store/

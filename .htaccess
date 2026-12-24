@@ -13,6 +13,18 @@ RewriteRule ^(.*)$ "https\:\/\/www\.pleasureislanddesign\.com\/$1" [R=301,L]
 RewriteCond %{HTTP_HOST} ^pleasureislanddesign\.com$ [NC]
 RewriteRule ^(.*)$ "https\:\/\/www\.pleasureislanddesign\.com\/$1" [R=301,L]
 
+# --- Canonical paths: collapse duplicate index.html URLs (1 hop, keep query string) ---
+# Match only when the CLIENT asked for index.html (THE_REQUEST). The internal
+# DirectoryIndex lookup of /specials/ never contains "index.html" in
+# THE_REQUEST, so /specials/ keeps serving normally (no redirect loop).
+RewriteCond %{THE_REQUEST} \s/+specials/index\.html[\s?] [NC]
+RewriteRule ^specials/index\.html$ https://www.pleasureislanddesign.com/specials/ [R=301,L]
+
+# --- /gallery/ has no index page (HTTP 403 on production). Send the bare
+# directory to the homepage gallery section. Only the exact directory URL is
+# matched, so images under /gallery/<project>/... are served unchanged.
+RewriteRule ^gallery/?$ https://www.pleasureislanddesign.com/#gallery [R=301,L,NE]
+
 # --- The swag shop moved to its own subdomain ---
 # /shop/ was the "coming soon" placeholder. The real store is a Node app on
 # shop.pleasureislanddesign.com, so send the old path (and any deep link) there.
@@ -71,4 +83,20 @@ RedirectMatch 404 ^/forms/lib(/|$)
 <IfModule mod_mime.c>
   AddType image/avif .avif
   AddType image/webp .webp
+</IfModule>
+
+# --- Security headers (no-ops if mod_headers is unavailable) ---
+<IfModule mod_headers.c>
+  # HSTS: 1 year, include subdomains. "preload" deliberately omitted (hard to undo).
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  # CSP is REPORT-ONLY for now: Google Tag Manager (GTM-W2TMT5K8) can inject tags
+  # (Google Ads, Meta Pixel, Nextdoor Pixel, etc.) whose domains are not all known
+  # from the repo, and every page uses inline scripts/styles. Report-Only logs
+  # violations in the browser console without blocking anything. Switch the header
+  # name to Content-Security-Policy once the reports show no legitimate blocks.
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://connect.facebook.net https://flask.nextdoor.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.googleadservices.com https://connect.facebook.net https://www.facebook.com https://*.nextdoor.com https://api.open-meteo.com; frame-src 'self' https://www.googletagmanager.com https://www.google.com https://maps.google.com https://calendar.google.com https://www.youtube.com https://www.youtube-nocookie.com https://td.doubleclick.net https://www.facebook.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
